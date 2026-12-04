@@ -2,6 +2,8 @@ import re
 
 import requests
 
+from .sanitize import clean
+
 
 NVD_BASE_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}")
@@ -39,9 +41,12 @@ def lookup_cve(cve_id: str) -> str:
     modified = cve.get("lastModified", "N/A")[:10]
 
     descriptions = cve.get("descriptions", [])
-    description = next(
-        (d["value"] for d in descriptions if d.get("lang") == "en"),
-        "No English description available.",
+    description = clean(
+        next(
+            (d["value"] for d in descriptions if d.get("lang") == "en"),
+            "No English description available.",
+        ),
+        1500,
     )
 
     metrics = cve.get("metrics", {})
@@ -58,7 +63,7 @@ def lookup_cve(cve_id: str) -> str:
             break
 
     references = cve.get("references", [])
-    ref_urls = [r.get("url", "") for r in references[:3]]
+    ref_urls = [clean(r.get("url"), 300) for r in references[:3]]
     refs_str = "\n  ".join(ref_urls) if ref_urls else "None"
 
     return (

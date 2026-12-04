@@ -3,6 +3,8 @@ import re
 import requests
 from dotenv import load_dotenv
 
+from .sanitize import clean
+
 load_dotenv()
 
 VT_BASE_URL = "https://www.virustotal.com/api/v3/files"
@@ -60,15 +62,15 @@ def check_hash(file_hash: str) -> str:
     undetected = last_analysis.get("undetected", 0)
     total = malicious + suspicious + undetected + last_analysis.get("harmless", 0)
 
-    file_type = attrs.get("type_description", attrs.get("magic", "N/A"))
-    file_name = attrs.get("meaningful_name", "N/A")
+    file_type = clean(attrs.get("type_description", attrs.get("magic")), 100)
+    file_name = clean(attrs.get("meaningful_name"), 150)
     file_size = attrs.get("size", "N/A")
     if isinstance(file_size, int):
         file_size = f"{file_size:,} bytes"
 
     results = attrs.get("last_analysis_results", {})
     threat_names = sorted(
-        {r.get("result") for r in results.values() if r.get("result")},
+        {clean(r.get("result"), 80) for r in results.values() if r.get("result")},
     )
     threats_str = ", ".join(threat_names[:5]) if threat_names else "None detected"
 

@@ -2,6 +2,8 @@ import ipaddress
 
 import requests
 
+from .sanitize import clean
+
 
 IP_API_BASE = "http://ip-api.com/json"
 
@@ -53,11 +55,11 @@ def lookup_ip(ip: str) -> str:
         f"IP Address:  {data.get('query', ip)}\n"
         f"Country:     {data.get('country', 'N/A')} ({data.get('countryCode', 'N/A')})\n"
         f"Region:      {data.get('regionName', 'N/A')} ({data.get('region', 'N/A')})\n"
-        f"City:        {data.get('city', 'N/A')} {data.get('zip', '')}\n"
+        f"City:        {clean(data.get('city'), 80)} {clean(data.get('zip'), 20)}\n"
         f"Coordinates: {data.get('lat', 'N/A')}, {data.get('lon', 'N/A')}\n"
         f"Timezone:    {data.get('timezone', 'N/A')}\n"
-        f"ISP:         {data.get('isp', 'N/A')}\n"
-        f"Org:         {data.get('org', 'N/A')}\n"
-        f"ASN:         {data.get('as', 'N/A')}\n"
+        f"ISP:         {clean(data.get('isp'), 120)}\n"
+        f"Org:         {clean(data.get('org'), 120)}\n"
+        f"ASN:         {clean(data.get('as'), 120)}\n"
         f"Proxy/VPN:   {proxy_str}"
     )
