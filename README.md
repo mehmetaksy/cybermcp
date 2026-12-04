@@ -72,6 +72,12 @@ Config file locations:
 claude mcp add cybermcp python /absolute/path/to/cybermcp/main.py
 ```
 
+## Known Limitations
+
+- **ip_lookup uses HTTP, not HTTPS:** ip-api.com's free tier does not support HTTPS. Upgrade to a paid plan (`pro.ip-api.com`) if you need encrypted transport.
+- **NVD rate limiting:** Without an API key, the NVD API is limited to 5 requests per 30 seconds. Heavy usage may return HTTP 403 errors.
+- **VirusTotal free tier:** The free API key is limited to 4 lookups per minute and 500 per day.
+
 ## Project Structure
 
 ```
@@ -81,7 +87,8 @@ cybermcp/
 │   ├── __init__.py   # Exports all tools
 │   ├── cve.py        # NVD CVE lookup
 │   ├── ip_lookup.py  # ip-api.com geolocation
-│   └── hash_check.py # VirusTotal hash analysis
+│   ├── hash_check.py # VirusTotal hash analysis
+│   └── sanitize.py   # Cleans third-party text in tool results
 ├── .env.example      # API key template
 ├── requirements.txt
 └── README.md
