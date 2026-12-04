@@ -1,3 +1,5 @@
+import ipaddress
+
 import requests
 
 
@@ -15,6 +17,13 @@ def lookup_ip(ip: str) -> str:
         and whether the IP is a proxy/VPN, or an error message on failure.
     """
     ip = ip.strip()
+    # Validate before building the URL: the value goes into the request path,
+    # so input like "8.8.8.8?fields=..." or "../batch" must not reach the API.
+    try:
+        ip = str(ipaddress.ip_address(ip))
+    except ValueError:
+        return f"Invalid IP address: {ip!r}"
+
     fields = (
         "status,message,country,countryCode,region,regionName,"
         "city,zip,lat,lon,timezone,isp,org,as,proxy,hosting,query"

@@ -1,7 +1,10 @@
+import re
+
 import requests
 
 
 NVD_BASE_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}")
 
 
 def lookup_cve(cve_id: str) -> str:
@@ -14,7 +17,11 @@ def lookup_cve(cve_id: str) -> str:
         A formatted string with the CVE description, CVSS score, severity,
         and publication date, or an error message if the CVE is not found.
     """
-    params = {"cveId": cve_id.upper().strip()}
+    cve_id = cve_id.upper().strip()
+    if not CVE_RE.fullmatch(cve_id):
+        return f"Invalid CVE ID: {cve_id!r} (expected CVE-YYYY-NNNN)."
+
+    params = {"cveId": cve_id}
     try:
         response = requests.get(NVD_BASE_URL, params=params, timeout=15)
         response.raise_for_status()

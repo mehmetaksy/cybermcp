@@ -1,10 +1,13 @@
 import os
+import re
 import requests
 from dotenv import load_dotenv
 
 load_dotenv()
 
 VT_BASE_URL = "https://www.virustotal.com/api/v3/files"
+# MD5 (32), SHA-1 (40) or SHA-256 (64) hex digits only.
+HASH_RE = re.compile(r"[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 def check_hash(file_hash: str) -> str:
@@ -25,6 +28,11 @@ def check_hash(file_hash: str) -> str:
         return "Error: VIRUSTOTAL_API_KEY is not set. Add it to your .env file."
 
     file_hash = file_hash.strip().lower()
+    # The hash goes into the request path and is sent with the API key, so
+    # input like "../../users/me" must not reach other VirusTotal endpoints.
+    if not HASH_RE.fullmatch(file_hash):
+        return "Invalid hash: expected an MD5, SHA-1 or SHA-256 hex digest."
+
     headers = {"x-apikey": api_key}
 
     try:
