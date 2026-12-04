@@ -1,10 +1,15 @@
 import os
+import re
 import requests
 from dotenv import load_dotenv
+
+from .sanitize import clean
 
 load_dotenv()
 
 VT_BASE_URL = "https://www.virustotal.com/api/v3/files"
+# MD5 (32), SHA-1 (40) or SHA-256 (64) hex digits only.
+HASH_RE = re.compile(r"[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 def check_hash(file_hash: str) -> str:
@@ -25,6 +30,11 @@ def check_hash(file_hash: str) -> str:
         return "Error: VIRUSTOTAL_API_KEY is not set. Add it to your .env file."
 
     file_hash = file_hash.strip().lower()
+    # The hash goes into the request path and is sent with the API key, so
+    # input like "../../users/me" must not reach other VirusTotal endpoints.
+    if not HASH_RE.fullmatch(file_hash):
+        return "Invalid hash: expected an MD5, SHA-1 or SHA-256 hex digest."
+
     headers = {"x-apikey": api_key}
 
     try:
@@ -52,15 +62,15 @@ def check_hash(file_hash: str) -> str:
     undetected = last_analysis.get("undetected", 0)
     total = malicious + suspicious + undetected + last_analysis.get("harmless", 0)
 
-    file_type = attrs.get("type_description", attrs.get("magic", "N/A"))
-    file_name = attrs.get("meaningful_name", "N/A")
+    file_type = clean(attrs.get("type_description", attrs.get("magic")), 100)
+    file_name = clean(attrs.get("meaningful_name"), 150)
     file_size = attrs.get("size", "N/A")
     if isinstance(file_size, int):
         file_size = f"{file_size:,} bytes"
 
     results = attrs.get("last_analysis_results", {})
     threat_names = sorted(
-        {r.get("result") for r in results.values() if r.get("result")},
+        {clean(r.get("result"), 80) for r in results.values() if r.get("result")},
     )
     threats_str = ", ".join(threat_names[:5]) if threat_names else "None detected"
 
